@@ -587,6 +587,15 @@ function parseOnepage(text) {
   const blocks = text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
   if (!blocks.length) return { title: '', items: [] };
 
+  // a single comma-separated line with no blank-line-separated blocks at all
+  // is a dish list, not "title + items" — e.g. "Samosa chaat, Sev puri": one
+  // dish per line, no counter title printed
+  if (blocks.length === 1 && blocks[0].includes(',') && !blocks[0].includes('\n')) {
+    const items = blocks[0].split(',').map((name) => name.trim()).filter(Boolean)
+      .map((name) => ({ name: titleCase(name), desc: '' }));
+    return { title: '', items };
+  }
+
   // the first block is the counter's own heading, e.g. "Pani Puri Counter" —
   // never an item, even if it happens to span more than one line
   const title = titleCase(blocks[0].split('\n')[0].trim());
