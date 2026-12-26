@@ -5,7 +5,7 @@ Notes on what the local web app (`index.html` + `app.js` + `print-config.js`, se
 ## Dish Cards mode (default)
 
 - Paste a free-form WhatsApp catering order into the **Order** textarea.
-- **Generate cards** sends the text to OpenRouter (`openai/gpt-6-luna`) via `/api/parse`, using a detailed system prompt that extracts:
+- **Generate cards** sends the text to OpenRouter (`meta/muse-ember-1.1`) via `/api/parse`, using a detailed system prompt that extracts:
   - every dish (name, optional serving note, course category, veg/non-veg, confidence)
   - event date, venue, pax count, report/start time
   - handles multi-message pastes, "&"-joined dish lists, parentheticals, duplicate items
@@ -15,7 +15,7 @@ Notes on what the local web app (`index.html` + `app.js` + `print-config.js`, se
 - **View system prompt** button — opens a read-only dialog showing the exact `SYSTEM_PROMPT` sent to the model, sourced live from the constant (can't drift out of sync).
 - Live preview panel ("Card preview") scales the sheet to fit the panel width, with its own internal scroll.
 - **Open PDF** — posts the rendered markup to `/api/pdf` (same server-side renderer used by the n8n/E2B pipeline's equivalent `api/pdf.js`), which prints via headless Chromium and returns a real PDF; opens in a new tab and auto-downloads.
-- **Token usage / cost note** — after each generate, shows real token counts, cost in USD and INR (model pricing: $0.10/M input, $0.01/M cached input, $0.50/M output), and whether OpenRouter's prompt cache was hit for that call (cache is short-lived, not persistent).
+- **Token usage / cost note** — after each generate, shows real token counts, cost in USD and INR (model pricing: $0.07/M input, $0.002/M cached input, $0.35/M output), and whether OpenRouter's prompt cache was hit for that call (cache is short-lived, not persistent).
 
 ## Onepage mode
 

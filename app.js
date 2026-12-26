@@ -97,7 +97,7 @@ const BADGE = {
    so the key is never in the page. This app is local-only, so the parse
    endpoint is always this same origin's own /api/parse. */
 const PARSE_URL = '/api/parse';
-const MODEL = 'openai/gpt-6-luna';
+const MODEL = 'meta/muse-ember-1.1';
 
 const SYSTEM_PROMPT = `You extract catering order details from free-form WhatsApp text and return JSON only.
 
@@ -142,6 +142,12 @@ Rules:
     "Broccoli" alone and "Roasted Almond Soup with Garlic Stick" alone are not
     each a complete dish -- the "&" is part of this one soup's name. Keep its
     "&" as written.
+  Chutneys, pickle, papad and other sides served WITH a dish are never split off:
+    "Mini Jodhpuri Pyaaz Kachori with Saunth & Mint Chutney" -> ONE dish.
+    "Khichdi with Papad & Pickle" -> ONE dish.
+  A "Two Styles of X – A & B" line is TWO dishes, "A" and "B":
+    "Two Styles of Bhel – Mumbai Sukha Bhel & Kolkata Jhal Muri"
+    -> "Mumbai Sukha Bhel", "Kolkata Jhal Muri".
 - name: the dish name, Title Cased, with any parenthetical detail REMOVED and
   any trailing serving phrase REMOVED (see sub).
 - Every parenthetical is DROPPED ENTIRELY, on every dish, never kept as sub:
@@ -292,6 +298,8 @@ async function parseOrder(text, onProgress) {
     body: JSON.stringify({
       model: MODEL,
       temperature: 0,
+      // this model cannot turn reasoning off and defaults high; keep it minimal
+      reasoning: { effort: 'minimal' },
       stream: true,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
@@ -782,17 +790,17 @@ async function render(opts = {}) {
   setProgress(92, 'Building cards…');
 
   // real cost from OpenRouter's usage object and this model's posted price
-  // ($0.10/1M input, $0.50/1M output) — skipped for the no-API design
+  // ($0.07/1M input, $0.35/1M output) — skipped for the no-API design
   // preview shown on page load. The USD->INR rate is a fixed approximation,
   // not a live quote, so it drifts slightly from the day's real rate.
   if (usageNote) {
     if (data.usage) {
-      // this model's posted OpenRouter price: $0.10 input / $0.50 output /
-      // $0.01 cached-input per 1M tokens — a cache hit on the (always
+      // this model's posted OpenRouter price: $0.07 input / $0.35 output /
+      // $0.002 cached-input per 1M tokens — a cache hit on the (always
       // identical) system prompt bills at the cached rate, not the full
       // input rate, so split the two out instead of pricing all input the
       // same way
-      const IN_PER_M = 0.10, CACHED_IN_PER_M = 0.01, OUT_PER_M = 0.50, USD_TO_INR = 95;
+      const IN_PER_M = 0.07, CACHED_IN_PER_M = 0.002, OUT_PER_M = 0.35, USD_TO_INR = 95;
       const inTok = data.usage.prompt_tokens ?? 0, outTok = data.usage.completion_tokens ?? 0;
       const totalTok = data.usage.total_tokens ?? (inTok + outTok);
       // OpenRouter reports this as prompt_tokens_details.cached_tokens when a
@@ -804,7 +812,7 @@ async function render(opts = {}) {
       const costUsd = freshInTok / 1e6 * IN_PER_M + cachedTok / 1e6 * CACHED_IN_PER_M + outTok / 1e6 * OUT_PER_M;
       const costInr = costUsd * USD_TO_INR;
       const cacheLine = cachedTok > 0
-        ? `Cache: ${cachedTok} of ${inTok} input tokens hit (billed at $${CACHED_IN_PER_M.toFixed(2)}/M instead of $${IN_PER_M.toFixed(2)}/M)`
+        ? `Cache: ${cachedTok} of ${inTok} input tokens hit (billed at $${CACHED_IN_PER_M}/M instead of $${IN_PER_M.toFixed(2)}/M)`
         : `Cache: no hit this call (full $${IN_PER_M.toFixed(2)}/M input rate)`;
       usageNote.textContent =
         `Tokens: ${inTok} in + ${outTok} out = ${totalTok} total · ` +
